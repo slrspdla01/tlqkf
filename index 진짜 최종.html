@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>랜덤 뽑기</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#14213d;--sub:#5d6b85;--acc:#2a5bd7;--line:#d9dfeb;--danger:#c93a3a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1424;--card:#172038;--ink:#eef2fb;--sub:#9aa8c7;--acc:#7da2ff;--line:#2a3558;--danger:#ff7b7b;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:20px 16px 40px;max-width:520px;margin-inline:auto}
+h1{font-size:22px;margin:0 0 16px}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 16px;text-align:center}
+.pos{color:var(--sub);font-size:14px;min-height:20px}
+.name{font-size:44px;font-weight:800;margin:8px 0 0;min-height:56px;letter-spacing:.02em;word-break:keep-all}
+.name.done{color:var(--acc)}
+.row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+button,input{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px}
+button{padding:12px 14px;cursor:pointer;flex:1;min-width:90px}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button.del{flex:0 0 auto;min-width:0;padding:8px 12px;color:var(--danger)}
+button.sm{padding:8px 12px;flex:0 0 auto;min-width:0}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input{padding:8px 10px;flex:1;min-width:0}
+.head{display:flex;align-items:center;justify-content:space-between;margin:24px 0 8px}
+.head h2{margin:0;font-size:15px;color:var(--sub)}
+h2{font-size:15px;margin:24px 0 8px;color:var(--sub)}
+.list{display:flex;flex-direction:column;gap:6px}
+.line{display:flex;align-items:flex-start;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.line>b{width:44px;font-size:13px;color:var(--sub);padding-top:6px}
+.body{flex:1;min-width:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:4px 10px;border-radius:99px;border:1px solid var(--line);font-size:14px;cursor:pointer;user-select:none}
+.chip.off{opacity:.35;text-decoration:line-through}
+.empty{color:var(--sub);font-size:14px;padding:4px 0}
+.edrow{display:flex;gap:6px;margin-bottom:6px}
+.resbox{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.resbox .row{margin-top:8px}
+.resbox input{flex:2;min-width:120px;font-size:18px;text-align:center}
+button.sold{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.chip.sold{border-color:var(--acc);color:var(--acc);cursor:default}
+.chip.unsold{border-style:dashed}
+.item{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:6px}
+.item span{flex:1}
+.item em{font-style:normal;font-weight:700;color:var(--acc)}
+.item button{flex:0 0 auto;min-width:0;padding:6px 10px}
+.opt{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--sub);margin-top:12px;justify-content:center}
+.log{font-size:14px;color:var(--sub);line-height:1.7}
+.caps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cap{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+.cap input{width:100%;flex:none;padding:6px 8px;font-weight:700;font-size:14px;border-color:transparent;background:transparent}
+.cap input:focus{border-color:var(--line)}
+.cap .pt{font-size:24px;font-weight:800;color:var(--acc);padding:0 8px}
+.cap .pt.neg{color:var(--danger)}
+.cap .pt small{font-size:12px;color:var(--sub);font-weight:400}
+.cap .got{font-size:12px;color:var(--sub);padding:4px 8px 0;line-height:1.5;word-break:keep-all}
+.pickcap{display:flex;gap:6px;flex-wrap:wrap}
+.pickcap button{flex:0 0 auto;min-width:0;padding:6px 10px;font-size:13px}
+.pickcap button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.msg{color:var(--danger);font-size:13px;min-height:18px;margin-top:8px}
+.item select{flex:0 0 auto;max-width:110px;padding:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;font:inherit;font-size:13px}
+</style>
+</head>
+<body>
+<h1>랜덤 뽑기</h1>
+<div class="stage">
+  <div class="pos" id="pos">&nbsp;</div>
+  <div class="name" id="name">?</div>
+  <div class="resbox" id="resbox" hidden>
+    <div class="pickcap" id="pickcap"></div>
+    <div class="row"><input id="price" type="number" inputmode="numeric" min="0" placeholder="낙찰 금액" aria-label="낙찰 금액">
+    <button class="sold" id="sold">낙찰</button></div>
+    <div class="row"><button id="unsold">유찰</button><button id="skip">나중에 입력</button></div>
+    <div class="msg" id="msg" role="alert"></div>
+  </div>
+  <div class="row"><button class="main" id="all">다음 순서 뽑기</button></div>
+  <label class="opt"><input type="checkbox" id="incU" checked style="flex:none"> 유찰된 사람도 다시 뽑기</label>
+</div>
+
+<h2>팀장 남은 포인트 (이름을 눌러 수정)</h2>
+<div class="caps" id="caps"></div>
+
+<h2>포지션별로 뽑기</h2>
+<div class="row" id="posBtns"></div>
+
+<div class="head"><h2>후보</h2><button class="sm" id="editBtn">편집</button></div>
+<div class="list" id="list"></div>
+
+<div class="head"><h2 id="sumT">경매 결과</h2><button class="sm" id="resetR">결과 초기화</button></div>
+<div id="results"></div>
+
+<h2>뽑힌 순서</h2>
+<div class="log" id="log">아직 없음</div>
+
+<script>
+const POS=["TOP","JUG","MID","ADC","SUP"];
+const $=id=>document.getElementById(id);
+const nameEl=$("name"),posEl=$("pos");
+let uid=0,seq=0,busy=false,editing=false,current=null;
+const mk=n=>({id:++uid,n,off:false,res:null});
+let data={TOP:["손민호","김민준","김은효","정세훈","서재원","유서진"],JUG:["이용준","정현민","반현민","황지환","김지형","김민규(2)"],MID:["김민찬","박준영","이주호","장민성","김현빈","이지우","이현승"],ADC:["정우성","김민규(10)","정준","주세웅","이준우","안지성"],SUP:["최강민","이준석","주현승","변영관","김강재","곽재영","전동주"]};
+try{const s=localStorage.getItem("picker-v3");if(s){const o=JSON.parse(s);if(POS.every(p=>Array.isArray(o[p])))data=o;}}catch(e){}
+POS.forEach(p=>{data[p]=data[p].map(x=>{
+  if(typeof x==="string")return mk(x);
+  const r=x.res||null;if(r&&r.seq>seq)seq=r.seq;
+  return {id:++uid,n:x.n,off:!!x.off,res:r};
+});});
+function save(){try{localStorage.setItem("picker-v3",JSON.stringify(data));}catch(e){}}
+const all=()=>POS.flatMap(p=>data[p].map(x=>({p,x})));
+const find=id=>all().find(o=>o.x.id===id);
+
+const START=1000;
+let selCap=null;
+let caps=Array.from({length:8},(_,i)=>({id:i+1,n:"팀장 "+(i+1)}));
+try{const s=localStorage.getItem("picker-caps-v1");if(s){const o=JSON.parse(s);if(Array.isArray(o)&&o.length===8)caps=o.map((c,i)=>({id:i+1,n:String(c.n==null?"팀장 "+(i+1):c.n)}));}}catch(e){}
+function saveCaps(){try{localStorage.setItem("picker-caps-v1",JSON.stringify(caps));}catch(e){}}
+const cn=c=>c.n.trim()||"팀장 "+c.id;
+const capName=id=>{const c=caps.find(c=>c.id===id);return c?cn(c):"";};
+const remain=id=>START-all().reduce((t,o)=>t+(o.x.res&&o.x.res.t==="s"&&o.x.res.cap===id?o.x.res.price:0),0);
+function renderPick(){
+  const b=$("pickcap");b.innerHTML="";
+  caps.forEach(c=>{
+    const x=document.createElement("button");x.textContent=cn(c)+" "+remain(c.id);
+    x.className=c.id===selCap?"on":"";
+    x.onclick=()=>{selCap=c.id;$("msg").textContent="";renderPick();};
+    b.appendChild(x);
+  });
+}
+function renderCaps(){
+  const box=$("caps");box.innerHTML="";
+  caps.forEach(c=>{
+    const d=document.createElement("div");d.className="cap";
+    const inp=document.createElement("input");inp.value=c.n;inp.setAttribute("aria-label","팀장 이름");
+    inp.oninput=()=>{c.n=inp.value;saveCaps();renderPick();renderResults();};
+    const r=remain(c.id);
+    const pt=document.createElement("div");pt.className="pt"+(r<0?" neg":"");
+    pt.textContent=r;
+    const sm=document.createElement("small");sm.textContent=" / "+START+" P";pt.appendChild(sm);
+    const got=document.createElement("div");got.className="got";
+    const mine=all().filter(o=>o.x.res&&o.x.res.t==="s"&&o.x.res.cap===c.id).sort((a,b)=>a.x.res.seq-b.x.res.seq);
+    got.textContent=mine.length?mine.map(o=>o.p+" "+o.x.n+"("+o.x.res.price+")").join(", "):"영입 없음";
+    d.append(inp,pt,got);box.appendChild(d);
+  });
+}
+
+function pool(pos){
+  const inc=$("incU").checked;
+  const keys=pos?[pos]:POS;
+  return keys.flatMap(p=>data[p].filter(x=>!x.off&&x.n.trim()&&(!x.res||(x.res.t==="u"&&inc))).map(x=>({p,n:x.n,id:x.id})));
+}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function log(t){const l=$("log");if(l.textContent==="아직 없음")l.textContent="";const d=document.createElement("div");d.textContent=t;l.prepend(d);}
+
+function spin(pos){
+  return new Promise(res=>{
+    const p=pool(pos);
+    if(!p.length){nameEl.classList.remove("done");nameEl.textContent="후보 없음";posEl.textContent=pos||"";return res(null);}
+    busy=true;nameEl.classList.remove("done");$("resbox").hidden=true;
+    let i=0;
+    const t=setInterval(()=>{
+      const c=pick(p);nameEl.textContent=c.n;posEl.textContent=c.p;
+      if(++i>=18){clearInterval(t);const w=pick(p);nameEl.textContent=w.n;posEl.textContent=w.p;nameEl.classList.add("done");busy=false;res(w);}
+    },70);
+  });
+}
+async function one(pos){
+  if(busy)return;
+  const w=await spin(pos);
+  if(!w){current=null;return;}
+  current=w.id;log(w.p+": "+w.n);
+  $("price").value="";selCap=null;$("msg").textContent="";renderPick();$("resbox").hidden=false;
+}
+$("all").onclick=()=>one(null);
+$("incU").onchange=()=>{};
+POS.forEach(p=>{
+  const b=document.createElement("button");b.textContent=p;b.onclick=()=>one(p);$("posBtns").appendChild(b);
+});
+
+function finish(res){
+  const o=current&&find(current);
+  if(!o)return;
+  o.x.res=res;current=null;$("resbox").hidden=true;
+  save();renderAll();
+}
+$("sold").onclick=()=>{
+  const v=$("price").value;
+  if(selCap===null){$("msg").textContent="낙찰받은 팀장을 선택하세요";return;}
+  if(v===""||Number(v)<0){$("price").focus();return;}
+  const n=Number(v),r=remain(selCap);
+  if(n>r){$("msg").textContent=capName(selCap)+" 남은 포인트("+r+")를 초과했어요";return;}
+  finish({t:"s",price:n,seq:++seq,cap:selCap});
+};
+$("price").onkeydown=e=>{if(e.key==="Enter")$("sold").click();};
+$("unsold").onclick=()=>finish({t:"u",seq:++seq});
+$("skip").onclick=()=>{current=null;$("resbox").hidden=true;};
+
+let armed=false;
+$("resetR").onclick=()=>{
+  const b=$("resetR");
+  if(!armed){armed=true;b.textContent="정말 초기화?";setTimeout(()=>{armed=false;b.textContent="결과 초기화";},3000);return;}
+  all().forEach(o=>o.x.res=null);seq=0;armed=false;b.textContent="결과 초기화";
+  current=null;$("resbox").hidden=true;save();renderAll();
+};
+
+$("editBtn").onclick=()=>{editing=!editing;$("editBtn").textContent=editing?"완료":"편집";render();};
+
+function render(){
+  const list=$("list");list.innerHTML="";
+  POS.forEach(p=>{
+    const line=document.createElement("div");line.className="line";
+    const lab=document.createElement("b");lab.textContent=p;
+    const body=document.createElement("div");body.className="body";
+    if(!editing){
+      const chips=document.createElement("div");chips.className="chips";
+      if(!data[p].length){const e=document.createElement("div");e.className="empty";e.textContent="없음";body.appendChild(e);}
+      data[p].forEach(x=>{
+        const c=document.createElement("span");
+        const r=x.res;
+        c.className="chip"+(x.off?" off":"")+(r?(r.t==="s"?" sold":" unsold"):"");
+        c.textContent=x.n+(r?(r.t==="s"?" · "+r.price:" · 유찰"):"");
+        if(!r||r.t==="u")c.onclick=()=>{x.off=!x.off;c.classList.toggle("off");save();};
+        chips.appendChild(c);
+      });
+      body.appendChild(chips);
+    }else{
+      data[p].forEach(x=>{
+        const r=document.createElement("div");r.className="edrow";
+        const inp=document.createElement("input");inp.value=x.n;inp.setAttribute("aria-label",p+" 이름");
+        inp.oninput=()=>{x.n=inp.value;save();renderResults();};
+        const d=document.createElement("button");d.className="del";d.textContent="삭제";
+        d.onclick=()=>{data[p]=data[p].filter(y=>y.id!==x.id);if(current===x.id){current=null;$("resbox").hidden=true;}save();renderAll();};
+        r.append(inp,d);body.appendChild(r);
+      });
+      const r=document.createElement("div");r.className="edrow";
+      const inp=document.createElement("input");inp.placeholder="새 이름";inp.setAttribute("aria-label",p+" 추가");
+      const add=document.createElement("button");add.className="sm";add.textContent="추가";
+      const doAdd=()=>{const v=inp.value.trim();if(!v)return;data[p].push(mk(v));save();renderAll();};
+      add.onclick=doAdd;inp.onkeydown=e=>{if(e.key==="Enter")doAdd();};
+      r.append(inp,add);body.appendChild(r);
+    }
+    line.append(lab,body);list.appendChild(line);
+  });
+}
+
+function renderResults(){
+  const box=$("results");box.innerHTML="";
+  const done=all().filter(o=>o.x.res).sort((a,b)=>a.x.res.seq-b.x.res.seq);
+  const sold=done.filter(o=>o.x.res.t==="s");
+  const total=sold.reduce((s,o)=>s+o.x.res.price,0);
+  const left=all().filter(o=>!o.x.off&&o.x.n.trim()&&!o.x.res).length;
+  $("sumT").textContent="경매 결과 · 낙찰 "+sold.length+"명 · 합계 "+total+" · 미경매 "+left+"명";
+  if(!done.length){const e=document.createElement("div");e.className="log";e.textContent="아직 없음";box.appendChild(e);return;}
+  done.forEach(o=>{
+    const r=o.x.res;
+    const it=document.createElement("div");it.className="item";
+    const sp=document.createElement("span");sp.textContent=o.p+" "+o.x.n;
+    let sel=null;
+    if(r.t==="s"){
+      sel=document.createElement("select");sel.setAttribute("aria-label","낙찰 팀장");
+      sel.add(new Option("팀장 선택",""));
+      caps.forEach(c=>sel.add(new Option(cn(c),c.id)));
+      sel.value=r.cap?String(r.cap):"";
+      sel.onchange=()=>{r.cap=sel.value?Number(sel.value):undefined;save();renderAll();};
+    }
+    const em=document.createElement("em");em.textContent=r.t==="s"?r.price:"유찰";
+    if(r.t==="u")em.style.color="var(--sub)";
+    const b=document.createElement("button");b.textContent="취소";
+    b.onclick=()=>{o.x.res=null;save();renderAll();};
+    if(sel)it.append(sp,sel,em,b);else it.append(sp,em,b);box.appendChild(it);
+  });
+}
+function renderAll(){render();renderResults();renderCaps();renderPick();}
+renderAll();
+</script>
+</body>
+</html>
